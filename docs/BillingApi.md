@@ -19,7 +19,6 @@ All URIs are relative to *https://api.zerpto.com*
 | [**listCreditEntries**](BillingApi.md#listcreditentries) | **GET** /v1/billing/credit/ledger | List credit movements |
 | [**listCreditRefunds**](BillingApi.md#listcreditrefunds) | **GET** /v1/billing/credit/refunds | List credit refunds |
 | [**listPaymentMethods**](BillingApi.md#listpaymentmethods) | **GET** /v1/billing/payment-methods | List saved payment methods |
-| [**receiveXenditWebhook**](BillingApi.md#receivexenditwebhook) | **POST** /v1/billing/webhooks/xendit | Receive Xendit payment events |
 | [**startTrial**](BillingApi.md#starttrial) | **POST** /v1/billing/trial | Start the free trial |
 | [**updateSubscription**](BillingApi.md#updatesubscription) | **PATCH** /v1/billing/subscription | Schedule fewer seats |
 
@@ -190,7 +189,7 @@ example().catch(console.error);
 
 Pay an invoice on Xendit
 
-Starts a payment for an open subscription invoice and returns the address of a payment page hosted by Xendit. Redirect the person to it. They choose how to pay on that page, such as an e-wallet like GoPay or OVO, QRIS, a bank virtual account or a card, and for a method that can be saved (an e-wallet or a card) they can choose to save it for the next period. No card or account data passes through this API.  The invoice id comes from [&#x60;GET /v1/billing/invoices&#x60;](#tag/billing/GET/v1/billing/invoices). The amount to pay is the invoice\&#39;s &#x60;amount_due&#x60;, after any credit. Each call creates a new payment attempt with its own &#x60;payment_url&#x60;, which stops working at &#x60;expires_at&#x60;. The redirect back to your site is not proof of payment: the payment becomes &#x60;paid&#x60; when Xendit confirms it through [&#x60;POST /v1/billing/webhooks/xendit&#x60;](#tag/billing/POST/v1/billing/webhooks/xendit). Follow it with [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). A saved method is listed by [&#x60;GET /v1/billing/payment-methods&#x60;](#tag/billing/GET/v1/billing/payment-methods), and from then on renewals are charged to it without calling this. Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two attempts.  Error codes: &#x60;invoice_not_payable&#x60; (already paid, expired or void).  **Response meta** - &#x60;meta&#x60; is empty. 
+Starts a payment for an open subscription invoice and returns the address of a payment page hosted by Xendit. Redirect the person to it. They choose how to pay on that page, such as an e-wallet like GoPay or OVO, QRIS, a bank virtual account or a card. No card or account data passes through this API.  The invoice id comes from [&#x60;GET /v1/billing/invoices&#x60;](#tag/billing/GET/v1/billing/invoices). The amount to pay is the invoice\&#39;s &#x60;amount_due&#x60;, after any credit. Each call creates a new payment attempt with its own &#x60;payment_url&#x60;, which stops working at &#x60;expires_at&#x60;. The redirect back to your site is not proof of payment: the payment becomes &#x60;paid&#x60; only after Xendit confirms it with [&#x60;POST /v1/relay/xendit&#x60;](#tag/inbound-webhooks/POST/v1/relay/xendit), which is processed in the background. Follow it with [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two attempts. If the payment provider cannot be reached or refuses the request, the call returns 503 and records no attempt, so try again later.  Error codes: &#x60;invoice_not_payable&#x60; (already paid, expired or void), &#x60;payment_provider_unavailable&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
 
 ### Example
 
@@ -263,6 +262,7 @@ example().catch(console.error);
 | **409** | State conflict, e.g. duplicate code, or editing a posted document. |  -  |
 | **422** | Well-formed but fails business rules, e.g. unbalanced entry or closed period. |  -  |
 | **429** | Rate limit exceeded. |  * Retry-After - Seconds to wait before retrying. <br>  * X-RateLimit-Limit - Requests allowed per window. <br>  * X-RateLimit-Remaining - Requests left in the current window. <br>  * X-RateLimit-Reset - Unix time when the window resets. <br>  |
+| **503** | Something the call depends on cannot be reached or refused the request. Try again later. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -273,7 +273,7 @@ example().catch(console.error);
 
 Refund the credit
 
-Asks for the whole remaining credit balance to be sent back through Xendit, and empties the balance. Only the owner can do it. Use it when an owner stops using Zerpto and wants the unused credit back. Subscription payments, including unused seats in the current period, are never refunded.  The refund starts as &#x60;pending&#x60; and is updated when Xendit reports back through [&#x60;POST /v1/billing/webhooks/xendit&#x60;](#tag/billing/POST/v1/billing/webhooks/xendit). Follow it with [&#x60;GET /v1/billing/credit/refunds&#x60;](#tag/billing/GET/v1/billing/credit/refunds). Send an &#x60;Idempotency-Key&#x60; header so a retry does not refund twice.  Error codes: &#x60;credit_empty&#x60;, &#x60;refund_pending&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
+Asks for the whole remaining credit balance to be sent back through Xendit, and empties the balance. Only the owner can do it. Use it when an owner stops using Zerpto and wants the unused credit back. Subscription payments, including unused seats in the current period, are never refunded.  The refund starts as &#x60;pending&#x60; and is updated in the background after Xendit reports the outcome with [&#x60;POST /v1/relay/xendit&#x60;](#tag/inbound-webhooks/POST/v1/relay/xendit); it can already be &#x60;completed&#x60; or &#x60;failed&#x60; in this response. If the provider refuses a part of it, the call still succeeds, that part goes back into the credit, and the refund ends as &#x60;failed&#x60;. If there is no answer about a part, for example because the provider cannot be reached, the refund stays &#x60;pending&#x60; and the same request is repeated until there is one. Follow it with [&#x60;GET /v1/billing/credit/refunds&#x60;](#tag/billing/GET/v1/billing/credit/refunds). Send an &#x60;Idempotency-Key&#x60; header so a retry does not refund twice.  Error codes: &#x60;credit_empty&#x60;, &#x60;refund_pending&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
 
 ### Example
 
@@ -350,7 +350,7 @@ example().catch(console.error);
 
 Top up the credit
 
-Starts a top-up of the credit balance and returns the address of a payment page hosted by Xendit. Redirect the person to it. The credit does not expire. Use it to pay renewals in advance, or to keep seats paid without handling an invoice each month.  The balance goes up when Xendit confirms the payment through [&#x60;POST /v1/billing/webhooks/xendit&#x60;](#tag/billing/POST/v1/billing/webhooks/xendit), and the movement shows in [&#x60;GET /v1/billing/credit/ledger&#x60;](#tag/billing/GET/v1/billing/credit/ledger). The payment itself is listed by [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). Credit already held is used first for the next invoice. Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two payment pages.  Error codes: none specific.  **Response meta** - &#x60;meta&#x60; is empty. 
+Starts a top-up of the credit balance and returns the address of a payment page hosted by Xendit. Redirect the person to it. The credit does not expire. Use it to pay renewals in advance, or to keep seats paid without handling an invoice each month.  The balance goes up after Xendit confirms the payment with [&#x60;POST /v1/relay/xendit&#x60;](#tag/inbound-webhooks/POST/v1/relay/xendit), which is processed in the background, and the movement then shows in [&#x60;GET /v1/billing/credit/ledger&#x60;](#tag/billing/GET/v1/billing/credit/ledger). The payment itself is listed by [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). Credit already held is used first for the next invoice. Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two payment pages. If the payment provider cannot be reached or refuses the request, the call returns 503 and records no payment, so try again later.  Error codes: &#x60;payment_provider_unavailable&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
 
 ### Example
 
@@ -421,6 +421,7 @@ example().catch(console.error);
 | **403** | The key or user may not do this. The error &#x60;code&#x60; says why: &#x60;permission_denied&#x60; when the role or key lacks the permission, &#x60;plan_required&#x60; when the tenant\&#39;s plan does not include the feature (the &#x60;message&#x60; names the feature key), and &#x60;read_only_user&#x60; when the user is read-only and the call writes. |  -  |
 | **422** | Well-formed but fails business rules, e.g. unbalanced entry or closed period. |  -  |
 | **429** | Rate limit exceeded. |  * Retry-After - Seconds to wait before retrying. <br>  * X-RateLimit-Limit - Requests allowed per window. <br>  * X-RateLimit-Remaining - Requests left in the current window. <br>  * X-RateLimit-Reset - Unix time when the window resets. <br>  |
+| **503** | Something the call depends on cannot be reached or refused the request. Try again later. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -431,7 +432,7 @@ example().catch(console.error);
 
 Subscribe with seats
 
-Subscribes the current tenant by buying a number of seats at the seat price. It creates the first invoice, which is due now and paid first: the seats and every feature activate only when it is paid, and the billing day becomes the day the payment is confirmed. Use it when an owner wants to unlock all features straight away, or when the trial is ending.  &#x60;seats&#x60; must be at least the seats already in use, which are the owner, every active user and every pending invite, so a tenant coming out of a trial cannot buy fewer seats than it used unless it first removes users with [&#x60;DELETE /v1/iam/users/{{id}}&#x60;](#tag/users/DELETE/v1/iam/users/{{id}}) or [&#x60;DELETE /v1/iam/users/{{id}}/activate&#x60;](#tag/users/DELETE/v1/iam/users/{{id}}/activate). Any credit balance is applied first ([&#x60;GET /v1/billing/credit&#x60;](#tag/billing/GET/v1/billing/credit)); the rest is paid with [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout), and the confirmation arrives through [&#x60;POST /v1/billing/webhooks/xendit&#x60;](#tag/billing/POST/v1/billing/webhooks/xendit), which makes the &#x60;status&#x60; &#x60;paid&#x60;. An unpaid invoice expires after 24 hours and nothing activates. The price comes from [&#x60;GET /v1/billing/pricing&#x60;](#tag/pricing/GET/v1/billing/pricing). Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two invoices.  Error codes: &#x60;subscription_exists&#x60;, &#x60;seats_below_occupied&#x60;, &#x60;invoice_pending&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
+Subscribes the current tenant by buying a number of seats at the seat price. It creates the first invoice, which is due now and paid first: the seats and every feature activate only when it is paid, and the billing day becomes the day the payment is confirmed. Use it when an owner wants to unlock all features straight away, or when the trial is ending.  &#x60;seats&#x60; must be at least the seats already in use, which are the owner, every active user and every pending invite, so a tenant coming out of a trial cannot buy fewer seats than it used unless it first removes users with [&#x60;DELETE /v1/iam/users/{{id}}&#x60;](#tag/users/DELETE/v1/iam/users/{{id}}) or [&#x60;DELETE /v1/iam/users/{{id}}/activate&#x60;](#tag/users/DELETE/v1/iam/users/{{id}}/activate). Any credit balance is applied first ([&#x60;GET /v1/billing/credit&#x60;](#tag/billing/GET/v1/billing/credit)); the rest is paid with [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout), and the &#x60;status&#x60; becomes &#x60;paid&#x60; shortly after Xendit confirms the payment with [&#x60;POST /v1/relay/xendit&#x60;](#tag/inbound-webhooks/POST/v1/relay/xendit). An unpaid invoice expires after 24 hours and nothing activates. The price comes from [&#x60;GET /v1/billing/pricing&#x60;](#tag/pricing/GET/v1/billing/pricing). Send an &#x60;Idempotency-Key&#x60; header so a retry does not create two invoices.  Error codes: &#x60;subscription_exists&#x60;, &#x60;seats_below_occupied&#x60;, &#x60;invoice_pending&#x60;.  **Response meta** - &#x60;meta&#x60; is empty. 
 
 ### Example
 
@@ -513,7 +514,7 @@ example().catch(console.error);
 
 Remove a saved method
 
-Removes a saved payment method, so it is not charged again. Use it when the person stops using that e-wallet, or wants to pay each invoice by hand. If it was the method used for renewals, the next newest &#x60;active&#x60; method takes over, and when there is none, each invoice has to be paid by hand.  The id comes from [&#x60;GET /v1/billing/payment-methods&#x60;](#tag/billing/GET/v1/billing/payment-methods). Payments already made with it stay in [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). To pay an invoice yourself, use [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout).  Error codes: &#x60;payment_method_not_found&#x60;.  **Response meta** - No response body, so no meta. 
+Removes a saved payment method from the tenant. Use it when the person no longer wants Zerpto to keep that e-wallet or card. If it was the method set for renewals, the next newest &#x60;active&#x60; method takes its place, and when there is none, no method is set. Invoices are paid on the payment page either way.  The id comes from [&#x60;GET /v1/billing/payment-methods&#x60;](#tag/billing/GET/v1/billing/payment-methods). Payments already made with it stay in [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments). To pay an invoice yourself, use [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout).  Error codes: &#x60;payment_method_not_found&#x60;.  **Response meta** - No response body, so no meta. 
 
 ### Example
 
@@ -666,7 +667,7 @@ example().catch(console.error);
 
 Get the credit balance
 
-Returns the prepaid credit the tenant holds. The credit is applied first to every invoice, before anything is charged on Xendit, and an invoice it covers entirely is paid by itself. Use it on the billing page to show how much credit is left.  The balance is the sum of the movements listed by [&#x60;GET /v1/billing/credit/ledger&#x60;](#tag/billing/GET/v1/billing/credit/ledger). Add credit with [&#x60;POST /v1/billing/credit/top-ups&#x60;](#tag/billing/POST/v1/billing/credit/top-ups) and take what is left back with [&#x60;POST /v1/billing/credit/refunds&#x60;](#tag/billing/POST/v1/billing/credit/refunds).  Error codes: none specific.  **Response meta** - &#x60;meta&#x60; is empty. 
+Returns the prepaid credit the tenant holds. The credit is applied first to every invoice, before anything has to be paid on a payment page, and an invoice it covers entirely is paid by itself. Use it on the billing page to show how much credit is left.  The balance is the sum of the movements listed by [&#x60;GET /v1/billing/credit/ledger&#x60;](#tag/billing/GET/v1/billing/credit/ledger). Add credit with [&#x60;POST /v1/billing/credit/top-ups&#x60;](#tag/billing/POST/v1/billing/credit/top-ups) and take what is left back with [&#x60;POST /v1/billing/credit/refunds&#x60;](#tag/billing/POST/v1/billing/credit/refunds).  Error codes: none specific.  **Response meta** - &#x60;meta&#x60; is empty. 
 
 ### Example
 
@@ -882,7 +883,7 @@ example().catch(console.error);
 
 List payment history
 
-Lists the payment attempts for subscription invoices and credit top-ups, with their amount, how they were paid (&#x60;method&#x60; and &#x60;channel&#x60;), whether the person paid on the payment page or Zerpto charged a saved method (&#x60;source&#x60;), status (&#x60;pending&#x60;, &#x60;paid&#x60;, &#x60;expired&#x60; or &#x60;failed&#x60;) and time. One invoice can have several attempts, for example an expired payment page followed by a new one. Filter with &#x60;invoice_id&#x60; to see the attempts for one invoice; a top-up has no invoice.  Every attempt is created by [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout), and its status is updated when Xendit reports back through [&#x60;POST /v1/billing/webhooks/xendit&#x60;](#tag/billing/POST/v1/billing/webhooks/xendit). The invoice itself is shown by [&#x60;GET /v1/billing/invoices/{id}&#x60;](#tag/billing/GET/v1/billing/invoices/{id}).  Error codes: none specific.  **Response meta** - &#x60;pagination&#x60;: &#x60;page&#x60;, &#x60;per_page&#x60;, &#x60;total_items&#x60;, &#x60;total_pages&#x60;, and the paging URLs &#x60;self&#x60;, &#x60;first&#x60;, &#x60;prev&#x60;, &#x60;next&#x60;, &#x60;last&#x60; (&#x60;prev&#x60; and &#x60;next&#x60; are null at the ends). Use &#x60;?page&#x3D;&#x60; and &#x60;?per_page&#x3D;&#x60;. 
+Lists the payment attempts for subscription invoices and credit top-ups, with their amount, how they were paid (&#x60;method&#x60; and &#x60;channel&#x60;), where it was started (&#x60;source&#x60;, which is &#x60;checkout&#x60; for the payment page), status (&#x60;pending&#x60;, &#x60;paid&#x60;, &#x60;expired&#x60; or &#x60;failed&#x60;) and time. One invoice can have several attempts, for example an expired payment page followed by a new one. Filter with &#x60;invoice_id&#x60; to see the attempts for one invoice; a top-up has no invoice.  Every attempt is created by [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout), and its status is updated in the background after Xendit reports with [&#x60;POST /v1/relay/xendit&#x60;](#tag/inbound-webhooks/POST/v1/relay/xendit). The invoice itself is shown by [&#x60;GET /v1/billing/invoices/{id}&#x60;](#tag/billing/GET/v1/billing/invoices/{id}).  Error codes: none specific.  **Response meta** - &#x60;pagination&#x60;: &#x60;page&#x60;, &#x60;per_page&#x60;, &#x60;total_items&#x60;, &#x60;total_pages&#x60;, and the paging URLs &#x60;self&#x60;, &#x60;first&#x60;, &#x60;prev&#x60;, &#x60;next&#x60;, &#x60;last&#x60; (&#x60;prev&#x60; and &#x60;next&#x60; are null at the ends). Use &#x60;?page&#x3D;&#x60; and &#x60;?per_page&#x3D;&#x60;. 
 
 ### Example
 
@@ -1122,7 +1123,7 @@ example().catch(console.error);
 
 List saved payment methods
 
-Lists the payment methods the tenant has saved for renewals, such as an e-wallet linked on the Xendit payment page. Each one shows its type, channel, a masked label, its status (&#x60;active&#x60;, &#x60;invalid&#x60; or &#x60;expired&#x60;), when it expires and when it was last used. Use it for the billing settings page.  A method is saved when the person ticks the option to save it on the payment page opened by [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout). The newest &#x60;active&#x60; method is charged automatically for each renewal, and [&#x60;GET /v1/billing/subscription&#x60;](#tag/billing/GET/v1/billing/subscription) shows which one in &#x60;payment_method_id&#x60;. To stop using one, call [&#x60;DELETE /v1/billing/payment-methods/{id}&#x60;](#tag/billing/DELETE/v1/billing/payment-methods/{id}).  Error codes: none specific.  **Response meta** - &#x60;pagination&#x60;: &#x60;page&#x60;, &#x60;per_page&#x60;, &#x60;total_items&#x60;, &#x60;total_pages&#x60;, and the paging URLs &#x60;self&#x60;, &#x60;first&#x60;, &#x60;prev&#x60;, &#x60;next&#x60;, &#x60;last&#x60; (&#x60;prev&#x60; and &#x60;next&#x60; are null at the ends). Use &#x60;?page&#x3D;&#x60; and &#x60;?per_page&#x3D;&#x60;. 
+Lists the payment methods saved for the tenant, such as an e-wallet or a card. Each one shows its type, channel, a masked label, its status (&#x60;active&#x60;, &#x60;invalid&#x60; or &#x60;expired&#x60;), when it expires and when it was last used. Use it for the billing settings page.  Saving a new method is not available: paying through [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout) saves nothing, and renewals are not charged automatically, so the list is normally empty. [&#x60;GET /v1/billing/subscription&#x60;](#tag/billing/GET/v1/billing/subscription) shows the method set for renewals in &#x60;payment_method_id&#x60;. To remove one, call [&#x60;DELETE /v1/billing/payment-methods/{id}&#x60;](#tag/billing/DELETE/v1/billing/payment-methods/{id}).  Error codes: none specific.  **Response meta** - &#x60;pagination&#x60;: &#x60;page&#x60;, &#x60;per_page&#x60;, &#x60;total_items&#x60;, &#x60;total_pages&#x60;, and the paging URLs &#x60;self&#x60;, &#x60;first&#x60;, &#x60;prev&#x60;, &#x60;next&#x60;, &#x60;last&#x60; (&#x60;prev&#x60; and &#x60;next&#x60; are null at the ends). Use &#x60;?page&#x3D;&#x60; and &#x60;?per_page&#x3D;&#x60;. 
 
 ### Example
 
@@ -1188,79 +1189,6 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | Success |  -  |
-| **401** | Missing, invalid or revoked API key. |  -  |
-| **429** | Rate limit exceeded. |  * Retry-After - Seconds to wait before retrying. <br>  * X-RateLimit-Limit - Requests allowed per window. <br>  * X-RateLimit-Remaining - Requests left in the current window. <br>  * X-RateLimit-Reset - Unix time when the window resets. <br>  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## receiveXenditWebhook
-
-> receiveXenditWebhook(xCALLBACKTOKEN, requestBody)
-
-Receive Xendit payment events
-
-Receives payment events from Xendit. Xendit calls it when a payment page is completed or expires, when a credit refund is sent or fails, and when a saved payment method becomes active, fails or expires. Zerpto then updates the payment, the invoice, the credit balance and the saved method. When an invoice is paid it activates the new seats, sets the billing day on the first payment, and brings an &#x60;overdue&#x60; tenant back to &#x60;paid&#x60; with everything restored. It is meant for Xendit only, not for your own code, and it is the only way a payment becomes &#x60;paid&#x60;. If Zerpto adds another payment provider, that provider gets its own endpoint next to this one.  Xendit reports on every payment page created by [&#x60;POST /v1/billing/checkout&#x60;](#tag/billing/POST/v1/billing/checkout) or [&#x60;POST /v1/billing/credit/top-ups&#x60;](#tag/billing/POST/v1/billing/credit/top-ups), and on every refund from [&#x60;POST /v1/billing/credit/refunds&#x60;](#tag/billing/POST/v1/billing/credit/refunds), and the outcome shows up in [&#x60;GET /v1/billing/payments&#x60;](#tag/billing/GET/v1/billing/payments), [&#x60;GET /v1/billing/invoices/{id}&#x60;](#tag/billing/GET/v1/billing/invoices/{id}) and [&#x60;GET /v1/billing/payment-methods&#x60;](#tag/billing/GET/v1/billing/payment-methods). The call is not tenant-authenticated: the &#x60;X-CALLBACK-TOKEN&#x60; header carries the callback token set up in Xendit, and a wrong token is rejected with 401. Handling is idempotent on the Xendit ids, so duplicate, late and out-of-order calls are safe, and any verified call gets 200 even when nothing changes, so that Xendit stops retrying.  Error codes: none specific.  **Response meta** - No response body, so no meta. 
-
-### Example
-
-```ts
-import {
-  Configuration,
-  BillingApi,
-} from '@zerpto/sdk';
-import type { ReceiveXenditWebhookRequest } from '@zerpto/sdk';
-
-async function example() {
-  console.log("🚀 Testing @zerpto/sdk SDK...");
-  const api = new BillingApi();
-
-  const body = {
-    // string | Xendit callback token. Compared with the token configured for this account in Xendit.
-    xCALLBACKTOKEN: xCALLBACKTOKEN_example,
-    // { [key: string]: any; }
-    requestBody: Object,
-  } satisfies ReceiveXenditWebhookRequest;
-
-  try {
-    const data = await api.receiveXenditWebhook(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **xCALLBACKTOKEN** | `string` | Xendit callback token. Compared with the token configured for this account in Xendit. | [Defaults to `undefined`] |
-| **requestBody** | `{ [key: string]: any; }` |  | |
-
-### Return type
-
-`void` (Empty response body)
-
-### Authorization
-
-No authorization required
-
-### HTTP request headers
-
-- **Content-Type**: `application/json`
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Acknowledged |  -  |
-| **400** | Malformed request or invalid parameter. |  -  |
 | **401** | Missing, invalid or revoked API key. |  -  |
 | **429** | Rate limit exceeded. |  * Retry-After - Seconds to wait before retrying. <br>  * X-RateLimit-Limit - Requests allowed per window. <br>  * X-RateLimit-Remaining - Requests left in the current window. <br>  * X-RateLimit-Reset - Unix time when the window resets. <br>  |
 

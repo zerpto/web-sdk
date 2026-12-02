@@ -122,7 +122,6 @@ All URIs are relative to *https://api.zerpto.com*
 *BillingApi* | [**listCreditEntries**](docs/BillingApi.md#listcreditentries) | **GET** /v1/billing/credit/ledger | List credit movements
 *BillingApi* | [**listCreditRefunds**](docs/BillingApi.md#listcreditrefunds) | **GET** /v1/billing/credit/refunds | List credit refunds
 *BillingApi* | [**listPaymentMethods**](docs/BillingApi.md#listpaymentmethods) | **GET** /v1/billing/payment-methods | List saved payment methods
-*BillingApi* | [**receiveXenditWebhook**](docs/BillingApi.md#receivexenditwebhook) | **POST** /v1/billing/webhooks/xendit | Receive Xendit payment events
 *BillingApi* | [**startTrial**](docs/BillingApi.md#starttrial) | **POST** /v1/billing/trial | Start the free trial
 *BillingApi* | [**updateSubscription**](docs/BillingApi.md#updatesubscription) | **PATCH** /v1/billing/subscription | Schedule fewer seats
 *CashAccountApi* | [**createCashAccount**](docs/CashAccountApi.md#createcashaccount) | **POST** /v1/cash/accounts | Create cash account
@@ -211,6 +210,7 @@ All URIs are relative to *https://api.zerpto.com*
 *GoodsReceiptApi* | [**updateGoodsReceipt**](docs/GoodsReceiptApi.md#updategoodsreceipt) | **PATCH** /v1/purchasing/receipts/{id} | Update goods receipt
 *GoodsReceiptApi* | [**uploadGoodsReceiptDeliveryNote**](docs/GoodsReceiptApi.md#uploadgoodsreceiptdeliverynote) | **POST** /v1/purchasing/receipts/{id}/delivery-note | Upload delivery note
 *GoodsReceiptApi* | [**uploadGoodsReceiptEvidences**](docs/GoodsReceiptApi.md#uploadgoodsreceiptevidences) | **POST** /v1/purchasing/receipts/{id}/evidences | Add goods receipt evidences
+*InboundWebhooksApi* | [**receiveXenditWebhook**](docs/InboundWebhooksApi.md#receivexenditwebhook) | **POST** /v1/relay/xendit | Receive Xendit events
 *IncomeApi* | [**cancelIncome**](docs/IncomeApi.md#cancelincome) | **POST** /v1/accounting/income/{id}/cancel | Cancel income
 *IncomeApi* | [**createIncome**](docs/IncomeApi.md#createincome) | **POST** /v1/accounting/income | Record income
 *IncomeApi* | [**deleteIncomeAttachment**](docs/IncomeApi.md#deleteincomeattachment) | **DELETE** /v1/accounting/income/{id}/attachments/{attachment_id} | Remove income attachment
@@ -234,8 +234,8 @@ All URIs are relative to *https://api.zerpto.com*
 *JournalApi* | [**getJournalEntry**](docs/JournalApi.md#getjournalentry) | **GET** /v1/gl/journal-entries/{id} | Get a journal entry
 *JournalApi* | [**listJournalEntries**](docs/JournalApi.md#listjournalentries) | **GET** /v1/gl/journal-entries | List journal entries
 *JournalApi* | [**reverseJournalEntry**](docs/JournalApi.md#reversejournalentry) | **POST** /v1/gl/journal-entries/{id}/reverse | Reverse a journal entry
-*NotificationsApi* | [**getNotificationSettings**](docs/NotificationsApi.md#getnotificationsettings) | **GET** /v1/notification-settings | Get notification settings
-*NotificationsApi* | [**updateNotificationSettings**](docs/NotificationsApi.md#updatenotificationsettings) | **PATCH** /v1/notification-settings | Update notification settings
+*NotificationsApi* | [**getNotificationSettings**](docs/NotificationsApi.md#getnotificationsettings) | **GET** /v1/relay/notification-settings | Get notification settings
+*NotificationsApi* | [**updateNotificationSettings**](docs/NotificationsApi.md#updatenotificationsettings) | **PATCH** /v1/relay/notification-settings | Update notification settings
 *OrdersApi* | [**cancelPurchaseOrder**](docs/OrdersApi.md#cancelpurchaseorder) | **POST** /v1/purchasing/orders/{id}/cancel | Cancel purchase order
 *OrdersApi* | [**closePurchaseOrder**](docs/OrdersApi.md#closepurchaseorder) | **POST** /v1/purchasing/orders/{id}/close | Close purchase order
 *OrdersApi* | [**createPurchaseOrder**](docs/OrdersApi.md#createpurchaseorder) | **POST** /v1/purchasing/orders | Create purchase order
@@ -362,15 +362,15 @@ All URIs are relative to *https://api.zerpto.com*
 *WarehousesApi* | [**getWarehouse**](docs/WarehousesApi.md#getwarehouse) | **GET** /v1/inventory/warehouses/{id} | Get a warehouse
 *WarehousesApi* | [**listWarehouses**](docs/WarehousesApi.md#listwarehouses) | **GET** /v1/inventory/warehouses | List warehouses
 *WarehousesApi* | [**updateWarehouse**](docs/WarehousesApi.md#updatewarehouse) | **PATCH** /v1/inventory/warehouses/{id} | Update a warehouse
-*WebhooksApi* | [**createWebhook**](docs/WebhooksApi.md#createwebhook) | **POST** /v1/webhooks | Register a webhook endpoint
-*WebhooksApi* | [**deleteWebhook**](docs/WebhooksApi.md#deletewebhook) | **DELETE** /v1/webhooks/{id} | Remove webhook endpoint
-*WebhooksApi* | [**getWebhook**](docs/WebhooksApi.md#getwebhook) | **GET** /v1/webhooks/{id} | Get webhook endpoint
-*WebhooksApi* | [**listWebhookDeliveries**](docs/WebhooksApi.md#listwebhookdeliveries) | **GET** /v1/webhooks/{id}/deliveries | List deliveries
-*WebhooksApi* | [**listWebhookEventTypes**](docs/WebhooksApi.md#listwebhookeventtypes) | **GET** /v1/webhook-event-types | List event types
-*WebhooksApi* | [**listWebhooks**](docs/WebhooksApi.md#listwebhooks) | **GET** /v1/webhooks | List webhook endpoints
-*WebhooksApi* | [**rotateWebhookSecret**](docs/WebhooksApi.md#rotatewebhooksecret) | **POST** /v1/webhooks/{id}/rotate-secret | Rotate signing secret
-*WebhooksApi* | [**testWebhook**](docs/WebhooksApi.md#testwebhook) | **POST** /v1/webhooks/{id}/test | Send a test event
-*WebhooksApi* | [**updateWebhook**](docs/WebhooksApi.md#updatewebhook) | **PATCH** /v1/webhooks/{id} | Update webhook endpoint
+*WebhooksApi* | [**createWebhook**](docs/WebhooksApi.md#createwebhook) | **POST** /v1/relay/webhooks | Register a webhook endpoint
+*WebhooksApi* | [**deleteWebhook**](docs/WebhooksApi.md#deletewebhook) | **DELETE** /v1/relay/webhooks/{id} | Remove webhook endpoint
+*WebhooksApi* | [**getWebhook**](docs/WebhooksApi.md#getwebhook) | **GET** /v1/relay/webhooks/{id} | Get webhook endpoint
+*WebhooksApi* | [**listWebhookDeliveries**](docs/WebhooksApi.md#listwebhookdeliveries) | **GET** /v1/relay/webhooks/{id}/deliveries | List deliveries
+*WebhooksApi* | [**listWebhookEventTypes**](docs/WebhooksApi.md#listwebhookeventtypes) | **GET** /v1/relay/webhook-event-types | List event types
+*WebhooksApi* | [**listWebhooks**](docs/WebhooksApi.md#listwebhooks) | **GET** /v1/relay/webhooks | List webhook endpoints
+*WebhooksApi* | [**rotateWebhookSecret**](docs/WebhooksApi.md#rotatewebhooksecret) | **POST** /v1/relay/webhooks/{id}/rotate-secret | Rotate signing secret
+*WebhooksApi* | [**testWebhook**](docs/WebhooksApi.md#testwebhook) | **POST** /v1/relay/webhooks/{id}/test | Send a test event
+*WebhooksApi* | [**updateWebhook**](docs/WebhooksApi.md#updatewebhook) | **PATCH** /v1/relay/webhooks/{id} | Update webhook endpoint
 
 
 ### Models
@@ -764,6 +764,7 @@ All URIs are relative to *https://api.zerpto.com*
 - [Tenant](docs/Tenant.md)
 - [TenantCreateResponse](docs/TenantCreateResponse.md)
 - [TenantInput](docs/TenantInput.md)
+- [TenantRef](docs/TenantRef.md)
 - [TenantResponse](docs/TenantResponse.md)
 - [TenantSession](docs/TenantSession.md)
 - [TenantSummary](docs/TenantSummary.md)
@@ -825,6 +826,8 @@ All URIs are relative to *https://api.zerpto.com*
 - [WithholdingReport](docs/WithholdingReport.md)
 - [WithholdingReportLinesInner](docs/WithholdingReportLinesInner.md)
 - [WithholdingReportResponse](docs/WithholdingReportResponse.md)
+- [XenditCallback](docs/XenditCallback.md)
+- [XenditCallbackData](docs/XenditCallbackData.md)
 
 ### Authorization
 

@@ -20,8 +20,8 @@ import type { Permission } from '@zerpto/sdk'
 
 // TODO: Update the object below with actual values
 const example = {
-  "key": invoicing.invoices.post,
-  "module": invoicing,
+  "key": zerpto.accounting.bank-reconciliation.post,
+  "module": @zerpto/accounting,
   "kind": null,
   "minimumPlan": null,
   "locked": null,

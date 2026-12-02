@@ -4,8 +4,8 @@ All URIs are relative to *https://api.zerpto.com*
 
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
-| [**getNotificationSettings**](NotificationsApi.md#getnotificationsettings) | **GET** /v1/notification-settings | Get notification settings |
-| [**updateNotificationSettings**](NotificationsApi.md#updatenotificationsettings) | **PATCH** /v1/notification-settings | Update notification settings |
+| [**getNotificationSettings**](NotificationsApi.md#getnotificationsettings) | **GET** /v1/relay/notification-settings | Get notification settings |
+| [**updateNotificationSettings**](NotificationsApi.md#updatenotificationsettings) | **PATCH** /v1/relay/notification-settings | Update notification settings |
 
 
 

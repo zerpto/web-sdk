@@ -1,7 +1,7 @@
 
 # ExtensionManifest
 
-The `manifest.yaml` an extension serves, here in JSON form.  The `key` names the extension, and is also the DNS name of its service. Ports follow the platform\'s conventions, so a manifest carries no backend address and no container image. Permission keys, the entry keys of `menu` and `settings_menu`, and published topics start with `key`, and a manifest that collides with another extension is refused. An entry key is used once across both menus. 
+The `manifest.yaml` an extension serves, here in JSON form.  The `key` names the extension within its owner tenant, and for a first-party extension is also the DNS name of its service. Ports follow the platform\'s conventions, so a manifest carries no backend address and no container image. The manifest names no tenant for itself: it writes its own permissions, menu entry keys and events short, and IAM qualifies them with the owner\'s tenant key and `key`. A permission, entry key or event declared twice is refused. 
 
 ## Properties
 

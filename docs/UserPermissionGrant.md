@@ -18,7 +18,7 @@ import type { UserPermissionGrant } from '@zerpto/sdk'
 
 // TODO: Update the object below with actual values
 const example = {
-  "permission": payment.vendor-payments.approve,
+  "permission": zerpto.payment.vendor-payments.approve,
   "expiresAt": null,
   "grantedBy": null,
   "grantedAt": null,

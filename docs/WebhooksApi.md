@@ -4,15 +4,15 @@ All URIs are relative to *https://api.zerpto.com*
 
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
-| [**createWebhook**](WebhooksApi.md#createwebhook) | **POST** /v1/webhooks | Register a webhook endpoint |
-| [**deleteWebhook**](WebhooksApi.md#deletewebhook) | **DELETE** /v1/webhooks/{id} | Remove webhook endpoint |
-| [**getWebhook**](WebhooksApi.md#getwebhook) | **GET** /v1/webhooks/{id} | Get webhook endpoint |
-| [**listWebhookDeliveries**](WebhooksApi.md#listwebhookdeliveries) | **GET** /v1/webhooks/{id}/deliveries | List deliveries |
-| [**listWebhookEventTypes**](WebhooksApi.md#listwebhookeventtypes) | **GET** /v1/webhook-event-types | List event types |
-| [**listWebhooks**](WebhooksApi.md#listwebhooks) | **GET** /v1/webhooks | List webhook endpoints |
-| [**rotateWebhookSecret**](WebhooksApi.md#rotatewebhooksecret) | **POST** /v1/webhooks/{id}/rotate-secret | Rotate signing secret |
-| [**testWebhook**](WebhooksApi.md#testwebhook) | **POST** /v1/webhooks/{id}/test | Send a test event |
-| [**updateWebhook**](WebhooksApi.md#updatewebhook) | **PATCH** /v1/webhooks/{id} | Update webhook endpoint |
+| [**createWebhook**](WebhooksApi.md#createwebhook) | **POST** /v1/relay/webhooks | Register a webhook endpoint |
+| [**deleteWebhook**](WebhooksApi.md#deletewebhook) | **DELETE** /v1/relay/webhooks/{id} | Remove webhook endpoint |
+| [**getWebhook**](WebhooksApi.md#getwebhook) | **GET** /v1/relay/webhooks/{id} | Get webhook endpoint |
+| [**listWebhookDeliveries**](WebhooksApi.md#listwebhookdeliveries) | **GET** /v1/relay/webhooks/{id}/deliveries | List deliveries |
+| [**listWebhookEventTypes**](WebhooksApi.md#listwebhookeventtypes) | **GET** /v1/relay/webhook-event-types | List event types |
+| [**listWebhooks**](WebhooksApi.md#listwebhooks) | **GET** /v1/relay/webhooks | List webhook endpoints |
+| [**rotateWebhookSecret**](WebhooksApi.md#rotatewebhooksecret) | **POST** /v1/relay/webhooks/{id}/rotate-secret | Rotate signing secret |
+| [**testWebhook**](WebhooksApi.md#testwebhook) | **POST** /v1/relay/webhooks/{id}/test | Send a test event |
+| [**updateWebhook**](WebhooksApi.md#updatewebhook) | **PATCH** /v1/relay/webhooks/{id} | Update webhook endpoint |
 
 
 

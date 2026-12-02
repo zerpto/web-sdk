@@ -1,11 +1,11 @@
 {
   "name": "@zerpto/sdk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "OpenAPI client for @zerpto/sdk",
   "author": "OpenAPI-Generator",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zerpto/web-sdk.git"
+    "url": "https://github.com/GIT_USER_ID/GIT_REPO_ID.git"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

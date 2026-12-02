@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * Zerpto ERP API
- * Contract-first API for Zerpto.  **Status: DRAFT.**  ## Conventions  - **Auth:** send `Authorization: Bearer <credential>`.   - Public API clients use a tenant API key (`ApiKeyAuth`). The tenant comes from the key, so it never appears in URLs.   - The web app uses a user session token (`UserJWT`) from `/v1/auth/sign-in`, scoped to one tenant.   - The extension registry also takes the platform operator\'s key (`PlatformKey`) in the `X-Platform-Key` header. - **Visibility:** each operation is marked with `x-visibility`.   - `public`: part of the paid API.   - `internal`: used by the web app only. - **IDs:** strings shaped `{obj}-{uuid}`, where `obj` is a short type code and `uuid` is the object\'s key, for example `po-0191a8c2-7b3e-7c1d-9a52-4f6e8d2b1c07`. Treat the whole string as opaque. - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use `Money`. - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC. - **Responses:** every successful JSON response is `{data, meta}`. `data` is the record (an object) or the records (an array). `meta` is always present.   - On a record, `meta` is empty unless the operation says otherwise. An operation that returns `links`, `web_urls` or `actions` documents each field in its own `meta` schema.   - On a list, `meta.pagination` holds the paging numbers and the paging URLs (`self`, `first`, `prev`, `next`, `last`). - **Pagination:** lists use one of two styles, stated in each list operation.   - Page numbers (`?page=&per_page=`) for lists you show as a table. `meta.pagination` has `page`, `per_page`, `total_items` and `total_pages`.   - Cursors (`?cursor=&limit=`) for very large, append-only lists such as the ledger. Take `meta.pagination.next_cursor`, or follow `meta.pagination.next`. There is no way back. - **Errors:** not wrapped in `data`; one envelope, `{error: {message, request_id}}`. A failed validation (`422`) adds `details`, a list of `{field, message}`. There is no `code` or `field`; go by the HTTP status. - **Idempotency:** send an `Idempotency-Key` header on the POST endpoints that create or post financial records. - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`. 
+ * Contract-first API for Zerpto.  **Status: DRAFT.**  ## Conventions  - **Auth:** send `Authorization: Bearer <credential>`.   - Public API clients use a tenant API key (`ApiKeyAuth`). The tenant comes from the key, so it never appears in URLs.   - The web app uses a user session token (`UserJWT`) from `/v1/auth/sign-in`, scoped to one tenant.   - Reviewing extensions takes the platform operator\'s key (`PlatformKey`) in the `X-Platform-Key` header, which can also read the extension registry, or the session token of a `zerpto` user with `zerpto.iam.extensions.review`. - **Visibility:** each operation is marked with `x-visibility`.   - `public`: part of the paid API.   - `internal`: used by the web app only. - **IDs:** strings shaped `{obj}-{uuid}`, where `obj` is a short type code and `uuid` is the object\'s key, for example `po-0191a8c2-7b3e-7c1d-9a52-4f6e8d2b1c07`. Treat the whole string as opaque. - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use `Money`. - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC. - **Responses:** every successful JSON response is `{data, meta}`. `data` is the record (an object) or the records (an array). `meta` is always present.   - On a record, `meta` is empty unless the operation says otherwise. An operation that returns `links`, `web_urls` or `actions` documents each field in its own `meta` schema.   - On a list, `meta.pagination` holds the paging numbers and the paging URLs (`self`, `first`, `prev`, `next`, `last`). - **Pagination:** lists use one of two styles, stated in each list operation.   - Page numbers (`?page=&per_page=`) for lists you show as a table. `meta.pagination` has `page`, `per_page`, `total_items` and `total_pages`.   - Cursors (`?cursor=&limit=`) for very large, append-only lists such as the ledger. Take `meta.pagination.next_cursor`, or follow `meta.pagination.next`. There is no way back. - **Errors:** not wrapped in `data`; one envelope, `{error: {message, request_id}}`. A failed validation (`422`) adds `details`, a list of `{field, message}`. There is no `code` or `field`; go by the HTTP status. - **Idempotency:** send an `Idempotency-Key` header on the POST endpoints that create or post financial records. - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`. 
  *
  * The version of the OpenAPI document: 1.0.0-draft
  * 
@@ -27,6 +27,11 @@ import {
  * @interface TenantInput
  */
 export interface TenantInput {
+    /**
+     * Short unique name for the tenant: lowercase letters, digits and hyphens, starting with a letter. It cannot be changed later, and `zerpto` is reserved.
+     * 
+     */
+    key: string;
     /**
      * 
      */
@@ -76,6 +81,7 @@ export type TenantInputCompletenessEnum = typeof TenantInputCompletenessEnum[key
  * Check if a given object implements the TenantInput interface.
  */
 export function instanceOfTenantInput(value: object): value is TenantInput {
+    if (!('key' in value) || value['key'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     return true;
 }
@@ -90,6 +96,7 @@ export function TenantInputFromJSONTyped(json: any, ignoreDiscriminator: boolean
     }
     return {
         
+        'key': json['key'],
         'name': json['name'],
         'legalName': json['legal_name'] == null ? undefined : json['legal_name'],
         'taxId': json['tax_id'] === undefined ? undefined : json['tax_id'] === null ? null : json['tax_id'],
@@ -112,6 +119,7 @@ export function TenantInputToJSONTyped(value?: TenantInput | null, ignoreDiscrim
 
     return {
         
+        'key': value['key'],
         'name': value['name'],
         'legal_name': value['legalName'],
         'tax_id': value['taxId'],

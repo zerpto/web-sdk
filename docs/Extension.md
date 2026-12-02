@@ -8,6 +8,9 @@ Name | Type
 ------------ | -------------
 `id` | string
 `key` | string
+`fullKey` | string
+`owner` | [TenantRef](TenantRef.md)
+`uploaderId` | string
 `name` | string
 `description` | string
 `version` | string
@@ -32,6 +35,9 @@ import type { Extension } from '@zerpto/sdk'
 const example = {
   "id": null,
   "key": null,
+  "fullKey": null,
+  "owner": null,
+  "uploaderId": null,
   "name": null,
   "description": null,
   "version": null,

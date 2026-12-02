@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `id` | string
+`key` | string
 `name` | string
 `roles` | Array&lt;string&gt;
 
@@ -18,6 +19,7 @@ import type { TenantSummary } from '@zerpto/sdk'
 // TODO: Update the object below with actual values
 const example = {
   "id": null,
+  "key": null,
   "name": null,
   "roles": null,
 } satisfies TenantSummary

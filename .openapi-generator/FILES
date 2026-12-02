@@ -216,6 +216,7 @@ docs/GoodsReceiptUpdate.md
 docs/GoogleSignInInput.md
 docs/Health.md
 docs/HealthResponse.md
+docs/InboundWebhooksApi.md
 docs/Income.md
 docs/IncomeApi.md
 docs/IncomeInput.md
@@ -437,6 +438,7 @@ docs/TaxWithholdingResponse.md
 docs/Tenant.md
 docs/TenantCreateResponse.md
 docs/TenantInput.md
+docs/TenantRef.md
 docs/TenantResponse.md
 docs/TenantSession.md
 docs/TenantSummary.md
@@ -504,6 +506,8 @@ docs/WebhooksApi.md
 docs/WithholdingReport.md
 docs/WithholdingReportLinesInner.md
 docs/WithholdingReportResponse.md
+docs/XenditCallback.md
+docs/XenditCallbackData.md
 package.json
 src/apis/APIApi.ts
 src/apis/APIKeysApi.ts
@@ -530,6 +534,7 @@ src/apis/ExtensionsApi.ts
 src/apis/ForgotPasswordApi.ts
 src/apis/GeneralLedgerApi.ts
 src/apis/GoodsReceiptApi.ts
+src/apis/InboundWebhooksApi.ts
 src/apis/IncomeApi.ts
 src/apis/InventoryApi.ts
 src/apis/InvoiceApi.ts
@@ -950,6 +955,7 @@ src/models/TaxWithholdingResponse.ts
 src/models/Tenant.ts
 src/models/TenantCreateResponse.ts
 src/models/TenantInput.ts
+src/models/TenantRef.ts
 src/models/TenantResponse.ts
 src/models/TenantSession.ts
 src/models/TenantSummary.ts
@@ -1011,6 +1017,8 @@ src/models/WebhookWithSecretResponse.ts
 src/models/WithholdingReport.ts
 src/models/WithholdingReportLinesInner.ts
 src/models/WithholdingReportResponse.ts
+src/models/XenditCallback.ts
+src/models/XenditCallbackData.ts
 src/models/index.ts
 src/runtime.ts
 tsconfig.esm.json

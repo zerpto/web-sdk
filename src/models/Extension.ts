@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * Zerpto ERP API
- * Contract-first API for Zerpto.  **Status: DRAFT.**  ## Conventions  - **Auth:** send `Authorization: Bearer <credential>`.   - Public API clients use a tenant API key (`ApiKeyAuth`). The tenant comes from the key, so it never appears in URLs.   - The web app uses a user session token (`UserJWT`) from `/v1/auth/sign-in`, scoped to one tenant.   - The extension registry also takes the platform operator\'s key (`PlatformKey`) in the `X-Platform-Key` header. - **Visibility:** each operation is marked with `x-visibility`.   - `public`: part of the paid API.   - `internal`: used by the web app only. - **IDs:** strings shaped `{obj}-{uuid}`, where `obj` is a short type code and `uuid` is the object\'s key, for example `po-0191a8c2-7b3e-7c1d-9a52-4f6e8d2b1c07`. Treat the whole string as opaque. - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use `Money`. - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC. - **Responses:** every successful JSON response is `{data, meta}`. `data` is the record (an object) or the records (an array). `meta` is always present.   - On a record, `meta` is empty unless the operation says otherwise. An operation that returns `links`, `web_urls` or `actions` documents each field in its own `meta` schema.   - On a list, `meta.pagination` holds the paging numbers and the paging URLs (`self`, `first`, `prev`, `next`, `last`). - **Pagination:** lists use one of two styles, stated in each list operation.   - Page numbers (`?page=&per_page=`) for lists you show as a table. `meta.pagination` has `page`, `per_page`, `total_items` and `total_pages`.   - Cursors (`?cursor=&limit=`) for very large, append-only lists such as the ledger. Take `meta.pagination.next_cursor`, or follow `meta.pagination.next`. There is no way back. - **Errors:** not wrapped in `data`; one envelope, `{error: {message, request_id}}`. A failed validation (`422`) adds `details`, a list of `{field, message}`. There is no `code` or `field`; go by the HTTP status. - **Idempotency:** send an `Idempotency-Key` header on the POST endpoints that create or post financial records. - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`. 
+ * Contract-first API for Zerpto.  **Status: DRAFT.**  ## Conventions  - **Auth:** send `Authorization: Bearer <credential>`.   - Public API clients use a tenant API key (`ApiKeyAuth`). The tenant comes from the key, so it never appears in URLs.   - The web app uses a user session token (`UserJWT`) from `/v1/auth/sign-in`, scoped to one tenant.   - Reviewing extensions takes the platform operator\'s key (`PlatformKey`) in the `X-Platform-Key` header, which can also read the extension registry, or the session token of a `zerpto` user with `zerpto.iam.extensions.review`. - **Visibility:** each operation is marked with `x-visibility`.   - `public`: part of the paid API.   - `internal`: used by the web app only. - **IDs:** strings shaped `{obj}-{uuid}`, where `obj` is a short type code and `uuid` is the object\'s key, for example `po-0191a8c2-7b3e-7c1d-9a52-4f6e8d2b1c07`. Treat the whole string as opaque. - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use `Money`. - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC. - **Responses:** every successful JSON response is `{data, meta}`. `data` is the record (an object) or the records (an array). `meta` is always present.   - On a record, `meta` is empty unless the operation says otherwise. An operation that returns `links`, `web_urls` or `actions` documents each field in its own `meta` schema.   - On a list, `meta.pagination` holds the paging numbers and the paging URLs (`self`, `first`, `prev`, `next`, `last`). - **Pagination:** lists use one of two styles, stated in each list operation.   - Page numbers (`?page=&per_page=`) for lists you show as a table. `meta.pagination` has `page`, `per_page`, `total_items` and `total_pages`.   - Cursors (`?cursor=&limit=`) for very large, append-only lists such as the ledger. Take `meta.pagination.next_cursor`, or follow `meta.pagination.next`. There is no way back. - **Errors:** not wrapped in `data`; one envelope, `{error: {message, request_id}}`. A failed validation (`422`) adds `details`, a list of `{field, message}`. There is no `code` or `field`; go by the HTTP status. - **Idempotency:** send an `Idempotency-Key` header on the POST endpoints that create or post financial records. - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`. 
  *
  * The version of the OpenAPI document: 1.0.0-draft
  * 
@@ -20,6 +20,13 @@ import {
     ExtensionStatusToJSON,
     ExtensionStatusToJSONTyped,
 } from './ExtensionStatus';
+import type { TenantRef } from './TenantRef';
+import {
+    TenantRefFromJSON,
+    TenantRefFromJSONTyped,
+    TenantRefToJSON,
+    TenantRefToJSONTyped,
+} from './TenantRef';
 import type { ExtensionManifest } from './ExtensionManifest';
 import {
     ExtensionManifestFromJSON,
@@ -39,9 +46,22 @@ export interface Extension {
      */
     readonly id: string;
     /**
-     * Slug from the manifest, unique on the platform.
+     * Slug from the manifest, unique among the extensions of its owner.
      */
     key: string;
+    /**
+     * `@{tenant}/{key}`, such as `@zerpto/order`, which names the extension on the whole platform. IAM builds it from the owner's tenant key.
+     * 
+     */
+    readonly fullKey: string;
+    /**
+     * 
+     */
+    owner: TenantRef;
+    /**
+     * The user (`usr`) who submitted the latest manifest. Null for a core extension installed with the platform, and for anyone outside the owner tenant other than the platform operator.
+     */
+    readonly uploaderId: string | null;
     /**
      * Taken, like `description` and `version`, from the approved manifest, or from the submitted one while none is approved.
      */
@@ -55,11 +75,11 @@ export interface Extension {
      */
     version: string;
     /**
-     * Who makes the extension. Set by IAM, not by the manifest. Only first-party (`1st`) extensions exist.
+     * Who makes the extension. Set by IAM, not by the manifest. Only first-party (`1st`) extensions exist, owned by the `zerpto` tenant.
      */
     party: ExtensionPartyEnum;
     /**
-     * True for `iam`, `reference-data`, `billing` and `relay`. They are installed with the platform, always enabled, and every extension depends on them.
+     * True for `@zerpto/iam`, `@zerpto/reference-data`, `@zerpto/billing` and `@zerpto/relay`. They are installed with the platform, always enabled, and every extension depends on them.
      */
     core: boolean;
     /**
@@ -71,7 +91,7 @@ export interface Extension {
      */
     enabled: boolean | null;
     /**
-     * Where the manifest is fetched from. Null for signed-in users, and for a core extension that has no configured address.
+     * Where the manifest is fetched from. Null outside the owner tenant and the platform operator, and for a core extension that has no configured address.
      */
     manifestUrl: string | null;
     /**
@@ -79,11 +99,11 @@ export interface Extension {
      */
     manifest: ExtensionManifest | null;
     /**
-     * A new or changed manifest waiting for review. Null when there is none, and for signed-in users.
+     * A new or changed manifest waiting for review. Null when there is none, and outside the owner tenant and the platform operator.
      */
     pendingManifest: ExtensionManifest | null;
     /**
-     * Why the last reviewed manifest was rejected. Cleared by an approval. Null for signed-in users.
+     * Why the last reviewed manifest was rejected. Cleared by an approval. Null outside the owner tenant and the platform operator.
      */
     rejectionReason: string | null;
     /**
@@ -116,6 +136,9 @@ export type ExtensionPartyEnum = typeof ExtensionPartyEnum[keyof typeof Extensio
 export function instanceOfExtension(value: object): value is Extension {
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('key' in value) || value['key'] === undefined) return false;
+    if ((!('fullKey' in (value as Record<string, any>)) && !('full_key' in (value as Record<string, any>))) || ((value as Record<string, any>)['fullKey'] === undefined && (value as Record<string, any>)['full_key'] === undefined)) return false;
+    if (!('owner' in value) || value['owner'] === undefined) return false;
+    if ((!('uploaderId' in (value as Record<string, any>)) && !('uploader_id' in (value as Record<string, any>))) || ((value as Record<string, any>)['uploaderId'] === undefined && (value as Record<string, any>)['uploader_id'] === undefined)) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('version' in value) || value['version'] === undefined) return false;
@@ -147,6 +170,9 @@ export function ExtensionFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         
         'id': json['id'],
         'key': json['key'],
+        'fullKey': json['full_key'],
+        'owner': TenantRefFromJSON(json['owner']),
+        'uploaderId': json['uploader_id'],
         'name': json['name'],
         'description': json['description'],
         'version': json['version'],
@@ -168,7 +194,7 @@ export function ExtensionToJSON(json: any): Extension {
     return ExtensionToJSONTyped(json, false);
 }
 
-export function ExtensionToJSONTyped(value?: Omit<Extension, 'id'|'createdAt'|'updatedAt'> | null, ignoreDiscriminator: boolean = false): any {
+export function ExtensionToJSONTyped(value?: Omit<Extension, 'id'|'fullKey'|'uploaderId'|'createdAt'|'updatedAt'> | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -176,6 +202,7 @@ export function ExtensionToJSONTyped(value?: Omit<Extension, 'id'|'createdAt'|'u
     return {
         
         'key': value['key'],
+        'owner': TenantRefToJSON(value['owner']),
         'name': value['name'],
         'description': value['description'],
         'version': value['version'],

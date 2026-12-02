@@ -25,6 +25,7 @@ export * from './ExtensionsApi';
 export * from './ForgotPasswordApi';
 export * from './GeneralLedgerApi';
 export * from './GoodsReceiptApi';
+export * from './InboundWebhooksApi';
 export * from './IncomeApi';
 export * from './InventoryApi';
 export * from './InvoiceApi';

@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `id` | string
+`key` | string
 `name` | string
 `legalName` | string
 `taxId` | string
@@ -25,6 +26,7 @@ import type { Tenant } from '@zerpto/sdk'
 // TODO: Update the object below with actual values
 const example = {
   "id": null,
+  "key": null,
   "name": null,
   "legalName": null,
   "taxId": null,

@@ -1,7 +1,7 @@
 
 # PaymentMethod
 
-A payment method the customer chose to save on the payment page. It carries no secret, only what is needed to show and manage it.
+A saved payment method. It carries no secret, only what is needed to show and manage it.
 
 ## Properties
 
